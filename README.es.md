@@ -1,6 +1,6 @@
 # RARust 0.6.0
 
-[English](README.md) · **Español**
+[English](README.md) · **Español** · [Licencia](#licencia)
 
 Crea, explora, verifica y extrae archivos **RAR 3/4, RAR 5 y RAR 7** en tu Mac. RARust incluye una aplicación en SwiftUI, una herramienta de terminal y una biblioteca de Rust. Puedes recuperar un solo archivo, combinar carpetas y archivos sueltos o extraer la copia completa.
 
@@ -108,3 +108,9 @@ Se admiten enlaces relativos internos. En macOS, `bin/python3` también puede ap
 ## Referencias
 
 Las referencias del proyecto incluyen la [descripción del formato de RARLAB](https://www.rarlab.com/technote.htm) y las notas independientes sobre [RAR clásico](https://github.com/bitplane/rar-research/blob/master/doc/RAR15_40_FORMAT_SPECIFICATION.md) y [RAR 5 y 7](https://github.com/bitplane/rar-research/blob/master/doc/RAR5_FORMAT_SPECIFICATION.md). Las pruebas de rendimiento opcionales usan la [herramienta de terminal RAR](https://www.rarlab.com/download.htm) con sus propias [condiciones](https://www.rarlab.com/license.htm).
+
+## Licencia
+
+Puedes elegir la **[licencia MIT](LICENSE-MIT) o la [licencia Apache 2.0](LICENSE-APACHE)** para usar el motor, la herramienta de terminal, la aplicación de macOS y la documentación de RARust. Ambas permiten el uso personal y comercial, la modificación y la redistribución. Al compartir copias, cumple las condiciones de la licencia que elijas y conserva los avisos que exija.
+
+Las herramientas externas como `rar` y `bsdtar` se rigen por sus propias licencias.

@@ -8,6 +8,8 @@
     <string>RARust</string>
     <key>CFBundleDisplayName</key>
     <string>RARust</string>
+    <key>NSHumanReadableCopyright</key>
+    <string>© 2026 DaxCox29 · MIT OR Apache-2.0</string>
     <key>CFBundleIdentifier</key>
     <string>local.rarust.app</string>
     <key>CFBundleExecutable</key>

@@ -13,6 +13,7 @@ res="$app/Contents/Resources"
 icons="$tmp/RARust.iconset"
 mkdir -p "$app/Contents/MacOS" "$res" "$icons"
 cp macos/Info.plist "$app/Contents/"
+cp LICENSE-MIT LICENSE-APACHE "$res/"
 cp target/release/rarust "$res/rarust"
 
 swift_flags=(-swift-version 6 -parse-as-library -target "$(uname -m)-apple-macosx14.0")
