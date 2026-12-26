@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RARust y RAR con archivos de 1 a 3 GB</title><style>
+* { box-sizing: border-box }
+:root { --ink:#152235; --muted:#556376; --line:#dce2e8; --fill:#f2f5f8 }
+body { margin:0; background:white; color:var(--ink); font:16px/1.48 system-ui,sans-serif;
+       font-variant-numeric:tabular-nums }
+main { margin:auto; max-width:1100px; padding:36px clamp(18px,4vw,48px) 54px }
+header { border-bottom:1px solid var(--line); padding-bottom:30px }
+header div,.values { display:flex; align-items:baseline; justify-content:space-between; gap:12px }
+header div { color:var(--muted); font-size:.86rem; flex-wrap:wrap }
+header b { color:#bd460d; letter-spacing:.09em; font-size:.78rem; text-transform:uppercase }
+h1,h2,h3,p,dl,dd { margin:0 }
+h1,h2,h3,caption { line-height:1.16; letter-spacing:-.035em }
+h1 { font-size:clamp(2.1rem,5vw,3.6rem); margin:20px 0 12px }
+h2 { font-size:clamp(1.55rem,3vw,2.02rem); margin:0 0 9px }
+h3 { font-size:1.35rem }
+p { color:var(--muted); max-width:82ch }
+section { margin-top:38px }
+.charts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; margin-top:22px }
+article { padding:24px; border:1px solid var(--line); border-radius:18px }
+article p { border-top:1px solid var(--line); padding-top:14px; margin-top:16px; font-size:.93rem }
+article p b { color:var(--ink) }
+.series { margin-top:16px }
+.rarust { --color:#cf4a0b }
+.rar { --color:#2d5db9 }
+.rar1 { --color:#087565 }
+.values span { color:var(--muted); font-size:.85rem }
+.values strong { color:var(--ink); font-size:1.18rem; letter-spacing:-.02em }
+small { display:block; color:var(--muted); font-weight:450; font-size:.81rem; margin-top:3px }
+.track { background:#e6ebef; height:11px; border-radius:9px; margin-top:5px; overflow:hidden }
+.track div { height:100%; background:var(--color); border-radius:9px }
+table { border-collapse:collapse; width:100%; font-size:.93rem; margin-top:26px; table-layout:fixed }
+caption { text-align:left; font-size:1.25rem; font-weight:700; margin-bottom:12px }
+th,td { padding:12px 14px; text-align:right; border-bottom:1px solid var(--line) }
+th:first-child { text-align:left; width:28% }
+thead th { background:var(--fill); color:var(--muted); font-size:.84rem }
+thead span { color:var(--color) }
+tbody tr:last-child { background:#f8fafb }
+td .track { height:4px; border-radius:4px; margin-top:7px }
+td .track div { margin-left:auto }
+dl { margin:20px 0 }
+dl div { display:grid; grid-template-columns:170px 1fr; padding:12px 0; border-top:1px solid var(--line) }
+dt { font-weight:650 }
+dd { color:var(--muted) }
+code { padding:2px 5px; background:var(--fill); color:var(--ink); border-radius:4px }
+footer { font-size:.9rem; color:var(--muted); margin-top:24px }
+footer a { display:inline-block; margin-top:12px; color:#2d5db9; text-underline-offset:3px }
+@media screen and (max-width:740px) {
+  main { padding-top:24px }
+  .charts { grid-template-columns:1fr; gap:16px }
+  article { padding:18px }
+  dl div { display:block }
+  dt { margin-bottom:4px }
+  table,tbody,tr,td,th,caption { display:block }
+  thead { position:absolute; clip-path:inset(50%); height:1px; overflow:hidden }
+  th:first-child { width:100%; padding:10px; background:var(--fill); border:0 }
+  tbody th small { margin-top:0 }
+  td { display:grid; grid-template-columns:1.05fr 1.25fr .8fr; align-items:baseline;
+       column-gap:5px; padding:9px 10px; font-size:clamp(.75rem,3.6vw,.92rem) }
+  td::before { content:attr(data-label); text-align:left; color:var(--color); font-weight:650 }
+  td small { margin:0; font-size:.95em }
+  td .track { grid-column:1 / -1; margin-top:5px }
+  td .track div { margin-left:0 }
+}
+@media print {
+  @page { size:A4; margin:14mm }
+  body { print-color-adjust:exact; -webkit-print-color-adjust:exact }
+  main { padding:0 }
+  html { font-size:12px }
+  section { margin-top:22px }
+  section + section { break-before:page; margin-top:0 }
+  table,article { break-inside:avoid }
+  th,td { padding:7px 9px }
+  td .track { margin-top:4px }
+  table { margin-top:18px }
+  dl div { padding:8px 0 }
+  section:last-of-type { break-before:auto; break-inside:avoid }
+}
+
+.rarust1 { --color:#087565 }
+.rar1 { --color:#7746a2 }
+.legend { display:flex; flex-wrap:wrap; gap:6px 24px; margin:16px 0 0; padding:0;
+           font-size:.87rem; font-weight:600; list-style:none }
+.legend li { display:flex; align-items:center; gap:7px }
+.legend li::before { content:""; width:.75em; height:.75em; border-radius:50%; background:var(--color) }
+.values { flex-wrap:wrap; gap:2px 8px }
+.values span { white-space:nowrap }
+.cpu { display:block }
+.comparison { margin-bottom:10px; color:var(--ink) }
+.cross tbody tr:last-child, .formats tbody tr:last-child { background:white }
+.faster { color:#087565 }
+table.formats { break-inside:avoid }
+@media screen and (max-width:740px) { table.formats td { grid-template-columns: 1fr 1fr } }
+.error { color:#ad3110 }
+.reason { overflow-wrap:anywhere }
+footer a { margin-right:18px }
+@media (min-width:741px), print {
+  table:not(.cross) th:first-child { width:22% }
+  table:not(.cross) :is(th,td) { padding-inline:9px }
+}
+@media screen and (min-width:741px) and (max-width:930px) {
+  .charts { gap:12px }
+  article { padding:15px }
+  table, .values { font-size:.87rem }
+  table:not(.cross) :is(th,td) { padding-inline:6px }
+  table small, thead th { font-size:.77rem }
+}
+@media screen and (max-width:740px) {
+  .legend { display:grid; grid-template-columns:1fr 1fr; column-gap:6px }
+  td { grid-template-columns:1.25fr 1.15fr 1fr }
+  td .track, .reason { grid-column:1 / -1 }
+}
+@media screen and (max-width:425px) {
+  .legend { font-size:.76rem }
+  td { grid-template-columns:1fr 1fr; row-gap:3px }
+  td small { grid-column:1 / -1 }
+  .cpu { display:inline }
+  .cpu::before { content:" · " }
+  td .track { margin-top:0 }
+}
+@media print {
+  section:last-of-type { break-before:page }
+  article { padding:16px }
+  .series { margin-top:10px }
+  td small { line-height:1.28 }
+}
+</style></head><body><main>
+<header>
+  <div><b>Prueba local de rendimiento</b><span>26/12/2026 · 12:06</span></div>
+  <h1>RARust y RAR con archivos de 1 a 3 GB</h1>
+  <p>Apple M5 · 10 núcleos lógicos · 24 GiB de RAM · macOS 27.0.1</p>
+</header>
+<section>
+  <h2>Rendimiento total</h2>
+  <p>Tres archivos sintéticos de 1, 2 y 3 GB, medidos por separado.
+  Para comparar los 6 GB se suman los tiempos de cada tamaño.
+  Cada configuración extrae sus propios archivos. Las barras más largas indican mayor velocidad
+  dentro de cada gráfico. Al usar un hilo, RAR también limita el diccionario de compresión a 256 KiB.</p>
+  <ul class="legend" aria-label="Configuraciones"><li class="rarust">RARust · auto</li><li class="rar">RAR · auto</li><li class="rarust1">RARust · 1 hilo</li><li class="rar1">RAR · 1 hilo</li></ul>
+  <div class="charts"><article><h3>Compresión</h3>
+        <div class="series rarust">
+          <div class="values"><b>RARust · auto</b><span><strong>544,55</strong> MiB/s</span></div>
+          <div class="track" aria-hidden="true"><div style="width:100.0000%"></div></div>
+          <small>10,508 s de reloj · 93,178 s de CPU</small>
+        </div>
+        <div class="series rar">
+          <div class="values"><b>RAR · auto</b><span><strong>78,72</strong> MiB/s</span></div>
+          <div class="track" aria-hidden="true"><div style="width:14.4562%"></div></div>
+          <small>72,688 s de reloj · 494,201 s de CPU</small>
+        </div>
+        <div class="series rarust1">
+          <div class="values"><b>RARust · 1 hilo</b><span><strong>88,78</strong> MiB/s</span></div>
+          <div class="track" aria-hidden="true"><div style="width:16.3038%"></div></div>
+          <small>64,451 s de reloj · 64,037 s de CPU</small>
+        </div>
+        <div class="series rar1">
+          <div class="values"><b>RAR · 1 hilo</b><span><strong>56,10</strong> MiB/s</span></div>
+          <div class="track" aria-hidden="true"><div style="width:10.3023%"></div></div>
+          <small>101,996 s de reloj · 101,352 s de CPU</small>
+        </div>
+      <p>En automático, RARust procesó un <b>591,7 % más</b> de datos por segundo que RAR.<br>Velocidad de RARust en automático frente a un hilo
+      <b>×6,13</b>.</p></article><article><h3>Extracción</h3>
+        <div class="series rarust">
+          <div class="values"><b>RARust · auto</b><span><strong>1 201,50</strong> MiB/s</span></div>
+          <div class="track" aria-hidden="true"><div style="width:100.0000%"></div></div>
+          <small>4,762 s de reloj · 40,912 s de CPU</small>
+        </div>
+        <div class="series rar">
+          <div class="values"><b>RAR · auto</b><span><strong>873,16</strong> MiB/s</span></div>
+          <div class="track" aria-hidden="true"><div style="width:72.6723%"></div></div>
+          <small>6,553 s de reloj · 17,174 s de CPU</small>
+        </div>
+        <div class="series rarust1">
+          <div class="values"><b>RARust · 1 hilo</b><span><strong>189,45</strong> MiB/s</span></div>
+          <div class="track" aria-hidden="true"><div style="width:15.7674%"></div></div>
+          <small>30,204 s de reloj · 29,877 s de CPU</small>
+        </div>
+        <div class="series rar1">
+          <div class="values"><b>RAR · 1 hilo</b><span><strong>357,93</strong> MiB/s</span></div>
+          <div class="track" aria-hidden="true"><div style="width:29.7906%"></div></div>
+          <small>15,986 s de reloj · 15,871 s de CPU</small>
+        </div>
+      <p>En automático, RARust procesó un <b>37,6 % más</b> de datos por segundo que RAR.<br>Velocidad de RARust en automático frente a un hilo
+      <b>×6,34</b>.</p></article></div>
+</section>
+<section>
+  <h2>Velocidad y tiempo por tamaño</h2>
+  <p>El tiempo de reloj mide la espera real. El tiempo de CPU suma los segundos de usuario
+  y sistema de todos los hilos, por lo que puede superar el de reloj.
+  Las barras se comparan dentro de cada fila.</p>
+  <table class="c"><caption>Compresión</caption>
+      <thead><tr><th scope="col">Datos originales</th><th scope="col" class="rarust"><span>RARust · auto</span></th><th scope="col" class="rar"><span>RAR · auto</span></th><th scope="col" class="rarust1"><span>RARust · 1 hilo</span></th><th scope="col" class="rar1"><span>RAR · 1 hilo</span></th></tr></thead>
+      <tbody><tr><th scope="row">1 GB<small>1 000 000 000 bytes</small></th><td class="rarust" data-label="RARust · auto"><b>542,81 MiB/s</b><small>1,757 s de reloj<span class="cpu">15,311 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:100.0000%"></div></div></td><td class="rar" data-label="RAR · auto"><b>81,40 MiB/s</b><small>11,716 s de reloj<span class="cpu">80,291 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:14.9958%"></div></div></td><td class="rarust1" data-label="RARust · 1 hilo"><b>88,97 MiB/s</b><small>10,719 s de reloj<span class="cpu">10,599 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:16.3912%"></div></div></td><td class="rar1" data-label="RAR · 1 hilo"><b>56,65 MiB/s</b><small>16,835 s de reloj<span class="cpu">16,704 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:10.4361%"></div></div></td></tr><tr><th scope="row">2 GB<small>2 000 000 000 bytes</small></th><td class="rarust" data-label="RARust · auto"><b>578,71 MiB/s</b><small>3,296 s de reloj<span class="cpu">30,538 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:100.0000%"></div></div></td><td class="rar" data-label="RAR · auto"><b>79,64 MiB/s</b><small>23,950 s de reloj<span class="cpu">163,653 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:13.7611%"></div></div></td><td class="rarust1" data-label="RARust · 1 hilo"><b>88,79 MiB/s</b><small>21,481 s de reloj<span class="cpu">21,342 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:15.3433%"></div></div></td><td class="rar1" data-label="RAR · 1 hilo"><b>56,27 MiB/s</b><small>33,896 s de reloj<span class="cpu">33,711 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:9.7233%"></div></div></td></tr><tr><th scope="row">3 GB<small>3 000 000 000 bytes</small></th><td class="rarust" data-label="RARust · auto"><b>524,46 MiB/s</b><small>5,455 s de reloj<span class="cpu">47,329 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:100.0000%"></div></div></td><td class="rar" data-label="RAR · auto"><b>77,28 MiB/s</b><small>37,022 s de reloj<span class="cpu">250,258 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:14.7351%"></div></div></td><td class="rarust1" data-label="RARust · 1 hilo"><b>88,71 MiB/s</b><small>32,251 s de reloj<span class="cpu">32,095 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:16.9146%"></div></div></td><td class="rar1" data-label="RAR · 1 hilo"><b>55,81 MiB/s</b><small>51,264 s de reloj<span class="cpu">50,936 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:10.6412%"></div></div></td></tr><tr><th scope="row">Total · 6 GB<small>6 000 000 000 bytes</small></th><td class="rarust" data-label="RARust · auto"><b>544,55 MiB/s</b><small>10,508 s de reloj<span class="cpu">93,178 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:100.0000%"></div></div></td><td class="rar" data-label="RAR · auto"><b>78,72 MiB/s</b><small>72,688 s de reloj<span class="cpu">494,201 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:14.4562%"></div></div></td><td class="rarust1" data-label="RARust · 1 hilo"><b>88,78 MiB/s</b><small>64,451 s de reloj<span class="cpu">64,037 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:16.3038%"></div></div></td><td class="rar1" data-label="RAR · 1 hilo"><b>56,10 MiB/s</b><small>101,996 s de reloj<span class="cpu">101,352 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:10.3023%"></div></div></td></tr></tbody></table>
+  <table class="x"><caption>Extracción de archivos propios</caption>
+      <thead><tr><th scope="col">Datos originales</th><th scope="col" class="rarust"><span>RARust · auto</span></th><th scope="col" class="rar"><span>RAR · auto</span></th><th scope="col" class="rarust1"><span>RARust · 1 hilo</span></th><th scope="col" class="rar1"><span>RAR · 1 hilo</span></th></tr></thead>
+      <tbody><tr><th scope="row">1 GB<small>1 000 000 000 bytes</small></th><td class="rarust" data-label="RARust · auto"><b>1 155,17 MiB/s</b><small>0,826 s de reloj<span class="cpu">6,667 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:100.0000%"></div></div></td><td class="rar" data-label="RAR · auto"><b>858,84 MiB/s</b><small>1,110 s de reloj<span class="cpu">2,869 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:74.3477%"></div></div></td><td class="rarust1" data-label="RARust · 1 hilo"><b>192,00 MiB/s</b><small>4,967 s de reloj<span class="cpu">4,927 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:16.6207%"></div></div></td><td class="rar1" data-label="RAR · 1 hilo"><b>363,68 MiB/s</b><small>2,622 s de reloj<span class="cpu">2,605 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:31.4829%"></div></div></td></tr><tr><th scope="row">2 GB<small>2 000 000 000 bytes</small></th><td class="rarust" data-label="RARust · auto"><b>1 190,16 MiB/s</b><small>1,603 s de reloj<span class="cpu">13,756 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:100.0000%"></div></div></td><td class="rar" data-label="RAR · auto"><b>927,44 MiB/s</b><small>2,057 s de reloj<span class="cpu">5,683 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:77.9257%"></div></div></td><td class="rarust1" data-label="RARust · 1 hilo"><b>187,38 MiB/s</b><small>10,179 s de reloj<span class="cpu">9,962 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:15.7441%"></div></div></td><td class="rar1" data-label="RAR · 1 hilo"><b>347,54 MiB/s</b><small>5,488 s de reloj<span class="cpu">5,420 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:29.2015%"></div></div></td></tr><tr><th scope="row">3 GB<small>3 000 000 000 bytes</small></th><td class="rarust" data-label="RARust · auto"><b>1 225,68 MiB/s</b><small>2,334 s de reloj<span class="cpu">20,490 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:100.0000%"></div></div></td><td class="rar" data-label="RAR · auto"><b>844,89 MiB/s</b><small>3,386 s de reloj<span class="cpu">8,622 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:68.9324%"></div></div></td><td class="rarust1" data-label="RARust · 1 hilo"><b>190,00 MiB/s</b><small>15,058 s de reloj<span class="cpu">14,987 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:15.5018%"></div></div></td><td class="rar1" data-label="RAR · 1 hilo"><b>363,26 MiB/s</b><small>7,876 s de reloj<span class="cpu">7,846 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:29.6377%"></div></div></td></tr><tr><th scope="row">Total · 6 GB<small>6 000 000 000 bytes</small></th><td class="rarust" data-label="RARust · auto"><b>1 201,50 MiB/s</b><small>4,762 s de reloj<span class="cpu">40,912 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:100.0000%"></div></div></td><td class="rar" data-label="RAR · auto"><b>873,16 MiB/s</b><small>6,553 s de reloj<span class="cpu">17,174 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:72.6723%"></div></div></td><td class="rarust1" data-label="RARust · 1 hilo"><b>189,45 MiB/s</b><small>30,204 s de reloj<span class="cpu">29,877 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:15.7674%"></div></div></td><td class="rar1" data-label="RAR · 1 hilo"><b>357,93 MiB/s</b><small>15,986 s de reloj<span class="cpu">15,871 s de CPU</span></small><div class="track" aria-hidden="true"><div style="width:29.7906%"></div></div></td></tr></tbody></table>
+</section>
+<section>
+  <h2>Tamaño e integridad</h2>
+  <p class="comparison">En automático, los archivos de RARust ocuparon 2,53 GiB en total y los de RAR 1,99 GiB. RARust ocupó <b>553,57 MiB más</b> (27,12 % respecto a RAR).</p>
+  <p>Los 3 pares de archivos producidos por RARust en automático y con un hilo fueron
+  idénticos byte a byte. Las 12 extracciones propias coincidieron con el SHA-256 original.</p>
+  <table class="size"><caption>Tamaño del RAR y porcentaje del original</caption>
+      <thead><tr><th scope="col">Datos originales</th><th scope="col" class="rarust"><span>RARust · auto</span></th><th scope="col" class="rar"><span>RAR · auto</span></th><th scope="col" class="rarust1"><span>RARust · 1 hilo</span></th><th scope="col" class="rar1"><span>RAR · 1 hilo</span></th></tr></thead>
+      <tbody><tr><th scope="row">1 GB<small>1 000 000 000 bytes</small></th><td class="rarust" data-label="RARust · auto"><b title="453 509 535 bytes">432,50 MiB</b><small>45,35 % del original</small></td><td class="rar" data-label="RAR · auto"><b title="356 863 889 bytes">340,33 MiB</b><small>35,69 % del original</small></td><td class="rarust1" data-label="RARust · 1 hilo"><b title="453 509 535 bytes">432,50 MiB</b><small>45,35 % del original</small></td><td class="rar1" data-label="RAR · 1 hilo"><b title="384 178 886 bytes">366,38 MiB</b><small>38,42 % del original</small></td></tr><tr><th scope="row">2 GB<small>2 000 000 000 bytes</small></th><td class="rarust" data-label="RARust · auto"><b title="907 013 112 bytes">865,00 MiB</b><small>45,35 % del original</small></td><td class="rar" data-label="RAR · auto"><b title="713 564 502 bytes">680,51 MiB</b><small>35,68 % del original</small></td><td class="rarust1" data-label="RARust · 1 hilo"><b title="907 013 112 bytes">865,00 MiB</b><small>45,35 % del original</small></td><td class="rar1" data-label="RAR · 1 hilo"><b title="768 385 029 bytes">732,79 MiB</b><small>38,42 % del original</small></td></tr><tr><th scope="row">3 GB<small>3 000 000 000 bytes</small></th><td class="rarust" data-label="RARust · auto"><b title="1 360 632 457 bytes">1,27 GiB</b><small>45,35 % del original</small></td><td class="rar" data-label="RAR · auto"><b title="1 070 265 216 bytes">1 020,68 MiB</b><small>35,68 % del original</small></td><td class="rarust1" data-label="RARust · 1 hilo"><b title="1 360 632 457 bytes">1,27 GiB</b><small>45,35 % del original</small></td><td class="rar1" data-label="RAR · 1 hilo"><b title="1 152 611 521 bytes">1,07 GiB</b><small>38,42 % del original</small></td></tr><tr><th scope="row">Total · 6 GB<small>6 000 000 000 bytes</small></th><td class="rarust" data-label="RARust · auto"><b title="2 721 155 104 bytes">2,53 GiB</b><small>45,35 % del original</small></td><td class="rar" data-label="RAR · auto"><b title="2 140 693 607 bytes">1,99 GiB</b><small>35,68 % del original</small></td><td class="rarust1" data-label="RARust · 1 hilo"><b title="2 721 155 104 bytes">2,53 GiB</b><small>45,35 % del original</small></td><td class="rar1" data-label="RAR · 1 hilo"><b title="2 305 175 436 bytes">2,15 GiB</b><small>38,42 % del original</small></td></tr></tbody></table>
+  <h2 style="margin-top:32px">Extracción cruzada</h2>
+  <p>Cada programa en automático extrajo el archivo creado por el otro en la primera pasada.
+  Estos tiempos se excluyen de los totales. En 6 de 6 extracciones cruzadas se comprobó que los datos coincidían con los originales mediante SHA-256.</p>
+  <table class="cross"><caption>Lectura del archivo del otro programa</caption>
+      <thead><tr><th scope="col">Datos originales</th><th scope="col" class="rarust"><span>RARust lee RAR</span></th><th scope="col" class="rar"><span>RAR lee RARust</span></th></tr></thead>
+      <tbody><tr><th scope="row">1 GB<small>1 000 000 000 bytes</small></th><td class="rarust" data-label="RARust lee RAR"><b>194,42 MiB/s</b><small>4,905 s de reloj<span class="cpu">4,896 s de CPU</span></small></td><td class="rar" data-label="RAR lee RARust"><b>315,46 MiB/s</b><small>3,023 s de reloj<span class="cpu">3,540 s de CPU</span></small></td></tr><tr><th scope="row">2 GB<small>2 000 000 000 bytes</small></th><td class="rarust" data-label="RARust lee RAR"><b>194,03 MiB/s</b><small>9,830 s de reloj<span class="cpu">9,808 s de CPU</span></small></td><td class="rar" data-label="RAR lee RARust"><b>318,94 MiB/s</b><small>5,980 s de reloj<span class="cpu">6,973 s de CPU</span></small></td></tr><tr><th scope="row">3 GB<small>3 000 000 000 bytes</small></th><td class="rarust" data-label="RARust lee RAR"><b>193,41 MiB/s</b><small>14,792 s de reloj<span class="cpu">14,694 s de CPU</span></small></td><td class="rar" data-label="RAR lee RARust"><b>317,67 MiB/s</b><small>9,006 s de reloj<span class="cpu">10,534 s de CPU</span></small></td></tr></tbody></table>
+</section>
+<section>
+    <h2>Los dos lectores ante el mismo archivo</h2>
+    <p>Cada fila corresponde a un único tipo de archivo comprimido. Las últimas dos columnas
+    comparan los lectores sobre los mismos bytes. El menor tiempo de extracción aparece en
+    <b class="faster">verde</b>. Todos los procesos usan el modo automático.</p>
+    <p>Se reutilizaron las mediciones principales de RAR 5 y RAR oficial. Para RAR 3/4 y 7,
+    RARust comprimió los mismos datos en una pasada adicional por formato y tamaño,
+    tras un calentamiento de 10 MB. Se comprobaron los SHA-256 de las 12 extracciones adicionales.
+    RAR 3 y 4 comparten formato. RARust lee ese formato en un hilo.</p>
+    <table class="formats"><caption>Total de los tres archivos · 6 GB</caption>
+          <thead><tr><th scope="col">Creador y formato</th><th scope="col">Comprimir</th><th scope="col">Tamaño final</th><th scope="col">Extraer con RARust</th><th scope="col">Extraer con RAR</th></tr></thead>
+          <tbody><tr><th scope="row">RARust · RAR 3/4</th><td data-label="Comprimir"><span>9,215 s</span></td><td data-label="Tamaño final"><span>2,54 GiB</span></td><td data-label="Extraer con RARust"><span>49,632 s</span></td><td data-label="Extraer con RAR"><span><b class="faster">19,275 s</b></span></td></tr><tr><th scope="row">RARust · RAR 5</th><td data-label="Comprimir"><span>10,508 s</span></td><td data-label="Tamaño final"><span>2,53 GiB</span></td><td data-label="Extraer con RARust"><span><b class="faster">4,762 s</b></span></td><td data-label="Extraer con RAR"><span>18,010 s</span></td></tr><tr><th scope="row">RARust · RAR 7</th><td data-label="Comprimir"><span>10,836 s</span></td><td data-label="Tamaño final"><span>2,53 GiB</span></td><td data-label="Extraer con RARust"><span><b class="faster">4,820 s</b></span></td><td data-label="Extraer con RAR"><span>18,077 s</span></td></tr><tr><th scope="row">RAR oficial</th><td data-label="Comprimir"><span>72,688 s</span></td><td data-label="Tamaño final"><span>1,99 GiB</span></td><td data-label="Extraer con RARust"><span>29,528 s</span></td><td data-label="Extraer con RAR"><span><b class="faster">6,553 s</b></span></td></tr></tbody></table><table class="formats"><caption>Archivo de 1 GB</caption>
+          <thead><tr><th scope="col">Creador y formato</th><th scope="col">Comprimir</th><th scope="col">Tamaño final</th><th scope="col">Extraer con RARust</th><th scope="col">Extraer con RAR</th></tr></thead>
+          <tbody><tr><th scope="row">RARust · RAR 3/4</th><td data-label="Comprimir"><span>1,534 s</span></td><td data-label="Tamaño final"><span>433,94 MiB</span></td><td data-label="Extraer con RARust"><span>8,305 s</span></td><td data-label="Extraer con RAR"><span><b class="faster">3,194 s</b></span></td></tr><tr><th scope="row">RARust · RAR 5</th><td data-label="Comprimir"><span>1,757 s</span></td><td data-label="Tamaño final"><span>432,50 MiB</span></td><td data-label="Extraer con RARust"><span><b class="faster">0,826 s</b></span></td><td data-label="Extraer con RAR"><span>3,023 s</span></td></tr><tr><th scope="row">RARust · RAR 7</th><td data-label="Comprimir"><span>1,658 s</span></td><td data-label="Tamaño final"><span>432,50 MiB</span></td><td data-label="Extraer con RARust"><span><b class="faster">0,790 s</b></span></td><td data-label="Extraer con RAR"><span>3,049 s</span></td></tr><tr><th scope="row">RAR oficial</th><td data-label="Comprimir"><span>11,716 s</span></td><td data-label="Tamaño final"><span>340,33 MiB</span></td><td data-label="Extraer con RARust"><span>4,905 s</span></td><td data-label="Extraer con RAR"><span><b class="faster">1,110 s</b></span></td></tr></tbody></table><table class="formats"><caption>Archivo de 2 GB</caption>
+          <thead><tr><th scope="col">Creador y formato</th><th scope="col">Comprimir</th><th scope="col">Tamaño final</th><th scope="col">Extraer con RARust</th><th scope="col">Extraer con RAR</th></tr></thead>
+          <tbody><tr><th scope="row">RARust · RAR 3/4</th><td data-label="Comprimir"><span>3,037 s</span></td><td data-label="Tamaño final"><span>867,87 MiB</span></td><td data-label="Extraer con RARust"><span>16,685 s</span></td><td data-label="Extraer con RAR"><span><b class="faster">6,413 s</b></span></td></tr><tr><th scope="row">RARust · RAR 5</th><td data-label="Comprimir"><span>3,296 s</span></td><td data-label="Tamaño final"><span>865,00 MiB</span></td><td data-label="Extraer con RARust"><span><b class="faster">1,603 s</b></span></td><td data-label="Extraer con RAR"><span>5,980 s</span></td></tr><tr><th scope="row">RARust · RAR 7</th><td data-label="Comprimir"><span>3,764 s</span></td><td data-label="Tamaño final"><span>865,00 MiB</span></td><td data-label="Extraer con RARust"><span><b class="faster">1,636 s</b></span></td><td data-label="Extraer con RAR"><span>6,026 s</span></td></tr><tr><th scope="row">RAR oficial</th><td data-label="Comprimir"><span>23,950 s</span></td><td data-label="Tamaño final"><span>680,51 MiB</span></td><td data-label="Extraer con RARust"><span>9,830 s</span></td><td data-label="Extraer con RAR"><span><b class="faster">2,057 s</b></span></td></tr></tbody></table><table class="formats"><caption>Archivo de 3 GB</caption>
+          <thead><tr><th scope="col">Creador y formato</th><th scope="col">Comprimir</th><th scope="col">Tamaño final</th><th scope="col">Extraer con RARust</th><th scope="col">Extraer con RAR</th></tr></thead>
+          <tbody><tr><th scope="row">RARust · RAR 3/4</th><td data-label="Comprimir"><span>4,644 s</span></td><td data-label="Tamaño final"><span>1,27 GiB</span></td><td data-label="Extraer con RARust"><span>24,641 s</span></td><td data-label="Extraer con RAR"><span><b class="faster">9,668 s</b></span></td></tr><tr><th scope="row">RARust · RAR 5</th><td data-label="Comprimir"><span>5,455 s</span></td><td data-label="Tamaño final"><span>1,27 GiB</span></td><td data-label="Extraer con RARust"><span><b class="faster">2,334 s</b></span></td><td data-label="Extraer con RAR"><span>9,006 s</span></td></tr><tr><th scope="row">RARust · RAR 7</th><td data-label="Comprimir"><span>5,414 s</span></td><td data-label="Tamaño final"><span>1,27 GiB</span></td><td data-label="Extraer con RARust"><span><b class="faster">2,393 s</b></span></td><td data-label="Extraer con RAR"><span>9,002 s</span></td></tr><tr><th scope="row">RAR oficial</th><td data-label="Comprimir"><span>37,022 s</span></td><td data-label="Tamaño final"><span>1 020,68 MiB</span></td><td data-label="Extraer con RARust"><span>14,792 s</span></td><td data-label="Extraer con RAR"><span><b class="faster">3,386 s</b></span></td></tr></tbody></table>
+    <p><a href="formatos.csv" download>Descargar las mediciones adicionales en CSV</a></p>
+    </section>
+<section>
+  <h2>Cómo se hizo la prueba</h2>
+  <dl>
+    <div><dt>Datos sintéticos</dt><dd>Un archivo individual por tamaño, escrito íntegramente en disco.
+    Cada MB contiene un 40 % de registros HTTP sintéticos, un 30 % de bytes pseudoaleatorios y
+    un 30 % de segmentos de 5 kB reordenados dentro de grupos de 50 kB. Semillas en orden de tamaño
+    730001, 730002, 730003.</dd></div>
+    <div><dt>RARust 0.3.0</dt><dd>Compilación <code>release</code> con formato RAR 5
+    predeterminado y diccionario de 256 KiB en ambos modos. Compresión <code>c</code> y extracción <code>x</code> con
+    <code>--threads 0</code> en automático y <code>--threads 1</code> con un hilo.</dd></div>
+    <div><dt>RAR 7.30 · auto</dt><dd>Selección automática de hilos y diccionario.
+    Compresión <code>a -m3 -s- -cfg- -idq</code> y extracción <code>x -cfg- -idq</code>.</dd></div>
+    <div><dt>RAR · 1 hilo</dt><dd>Se añadió <code>-mt1</code> tanto al comprimir como al extraer.
+    En la compresión se añadió también <code>-md256k</code> para usar un diccionario de 256 KiB.
+    La diferencia respecto al modo automático puede depender de ambos ajustes.</dd></div>
+    <div><dt>Orden</dt><dd>Calentamiento de cada configuración con un archivo independiente de
+    10 MB. Ejecuciones secuenciales, con orden rotativo por tamaño
+    y pasada. Una pasada por tamaño y configuración, sin estimar variabilidad.</dd></div>
+    <div><dt>Cronometraje</dt><dd>Incluye inicio de la herramienta, lectura, escritura y cierre.
+    La generación de datos, la comparación de archivos y las comprobaciones SHA-256 se hicieron
+    fuera del intervalo medido. La comparación principal duró 378,600 s,
+    incluidos el calentamiento y las comprobaciones.</dd></div>
+    <div><dt>Unidades</dt><dd>1 GB equivale a 1 000 000 000 bytes. Para calcular MiB/s se
+    dividen los bytes originales entre 1 048 576 y entre los segundos de reloj.
+    Los totales usan la suma de tamaños y la suma de tiempos.</dd></div>
+  </dl>
+</section>
+<footer>Los resultados dependen del equipo, los datos y la carga del sistema.
+<br><a href="grandes.csv" download>Mediciones en CSV</a><a href="grandes.json" download>Datos completos en JSON</a></footer>
+</main></body></html>

@@ -1,0 +1,9 @@
+[package]
+name = "rarust"
+version = "0.6.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Compresión y extracción de archivos RAR 3/4, 5 y 7 en Rust"
+
+[profile.release]
+lto = "thin"
